@@ -17,6 +17,7 @@ console = Console()
 def main():
     llm = OllamaClient()
     memory = MemoryStore(system_prompt=system_prompt)
+
     registry = ToolRegistry()
     registry.register(SystemTool())
     registry.register(FileTool())
@@ -29,44 +30,54 @@ def main():
         try:
             user_input = input("> ").strip()
 
-            # exit conditions
+            # exit
             if user_input.lower() in {"exit", "quit"}:
                 console.print("[red]Exiting Aegis...[/red]")
                 break
 
-            # 1. store user message
+            # store user input
             memory.add_user(user_input)
 
-            # 2. send FULL memory to LLM
+            # call LLM ONCE
             response = llm.chat(memory.get())
 
-            # 3. try parse tool JSON
             try:
                 data = json.loads(response)
 
-                # TOOL CALL
-                if "tool" in data:
-                    tool = registry.get(data["tool"])
+                # tool chaining
+                if "steps" in data:
+                    tool_results = []
 
-                    if tool:
-                        result = tool.run(data.get("input", ""))
+                    for step in data["steps"]:
+                        tool = registry.get(step["tool"])
 
-                        memory.add_user(f"Tool result: {result}")
+                        if tool:
+                            console.print(f"[yellow]Running tool:[/yellow] {step['tool']} ({step.get('input', '')})")
+                            result = tool.run(step.get("input", ""))
+                            tool_results.append({
+                                "tool": step["tool"],
+                                "result": result
+                            })
 
-                        final = llm.chat(memory.get())
+                    # send tool results back
+                    memory.add_user(f"Tool results: {tool_results}")
 
-                        memory.add_assistant(final)
-                        console.print(f"[green]AI:[/green] {final}")
-                        continue
+                    final = llm.chat(memory.get())
 
-                # NORMAL ANSWER
-                answer = data.get("answer", response)
+                    memory.add_assistant(final)
+                    console.print(f"[green]AI:[/green] {final}")
+                    continue
 
-            except:
+                # final output
+                if "answer" in data:
+                    answer = data["answer"]
+                else:
+                    answer = response
+
+            except Exception:
                 answer = response
 
             memory.add_assistant(answer)
-
             console.print(f"[green]AI:[/green] {answer}")
 
         except KeyboardInterrupt:

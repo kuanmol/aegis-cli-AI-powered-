@@ -15,4 +15,7 @@ class SystemTool(Tool):
         if cmd == "whoami":
             return subprocess.getoutput("whoami")
 
+        if cmd == "ls":
+            return subprocess.getoutput("ls")
+
         return "Unknown system command"
