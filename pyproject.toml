@@ -1,0 +1,18 @@
+[project]
+name = "aegis-cli"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "ollama>=0.6.2",
+    "pydantic>=2.13.4",
+    "python-dotenv>=1.2.2",
+    "requests>=2.34.2",
+    "rich>=15.0.0",
+    "typer>=0.26.8",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.15.20",
+]
