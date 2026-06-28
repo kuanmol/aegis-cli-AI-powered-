@@ -1,9 +1,12 @@
+from app.prompts.system import system_prompt
+
+
 class MemoryStore:
-    def __init__(self):
+    def __init__(self, system_prompt: str):
         self.messages = [
             {
                 "role": "system",
-                "content": "You are Aegis, a Linux terminal assistant."
+                "content": system_prompt
             }
         ]
 
